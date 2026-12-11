@@ -3,8 +3,9 @@ name: pr-title
 # PRs are squash-merged with their title as the commit message, and semantic-release picks the
 # version from that message, so the title must follow Conventional Commits.
 on:
-  # pull_request_target runs with the workflow from master and never checks out the PR's code.
-  pull_request_target:
+  # Only the title is read, so pull_request's read-only token is enough. GitHub blocks
+  # pull_request_target on public repositories by default.
+  pull_request:
     types:
       - opened
       - reopened

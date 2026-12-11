@@ -18,9 +18,7 @@ public final class ModBlockEntities {
           BLOCK_ENTITIES.register(
               "bee_converter",
               () ->
-                  BlockEntityType.Builder.of(
-                          ConverterBlockEntity::new, ModBlocks.BEE_CONVERTER.get())
-                      .build(null));
+                  new BlockEntityType<>(ConverterBlockEntity::new, ModBlocks.BEE_CONVERTER.get()));
 
   private ModBlockEntities() {}
 }

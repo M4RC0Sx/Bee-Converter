@@ -3,10 +3,10 @@
   "category": "misc",
   "pattern": ["III", "ICI", "RHR"],
   "key": {
-    "I": { "item": "minecraft:iron_ingot" },
-    "C": { "item": "productivebees:sturdy_bee_cage" },
-    "R": { "item": "minecraft:redstone" },
-    "H": { "item": "minecraft:hopper" }
+    "I": "minecraft:iron_ingot",
+    "C": "productivebees:sturdy_bee_cage",
+    "R": "minecraft:redstone",
+    "H": "minecraft:hopper"
   },
   "result": { "id": "beeconverter:bee_converter", "count": 1 }
 }

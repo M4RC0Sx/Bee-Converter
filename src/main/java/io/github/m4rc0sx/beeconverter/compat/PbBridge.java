@@ -10,9 +10,11 @@ import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.animal.Bee;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.animal.bee.Bee;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeMap;
 
 /**
  * The only class that touches Productive Bees internals. Productive Bees has no public API, so a
@@ -31,9 +33,12 @@ public final class PbBridge {
     return stack.getItem() instanceof BeeCage;
   }
 
-  /** All {@code bee_conversion} recipes that match the bee in the cage and the given item. */
+  /**
+   * All {@code bee_conversion} recipes in {@code recipes} that match the bee in the cage and the
+   * given item.
+   */
   public static List<BeeConversionRecipe> findRecipes(
-      ServerLevel level, ItemStack cage, ItemStack item) {
+      RecipeMap recipes, ServerLevel level, ItemStack cage, ItemStack item) {
     String beeType = BeeCage.getBeeType(cage);
     if (beeType == null || item.isEmpty()) {
       return List.of();
@@ -44,7 +49,7 @@ public final class PbBridge {
 
     List<BeeConversionRecipe> matches = new ArrayList<>();
     for (RecipeHolder<BeeConversionRecipe> holder :
-        level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.BEE_CONVERSION_TYPE.get())) {
+        recipes.byType(ModRecipeTypes.BEE_CONVERSION_TYPE.get())) {
       if (holder.value().matches(input, level)) {
         matches.add(holder.value());
       }
@@ -64,7 +69,8 @@ public final class PbBridge {
     if (result == null || result.getBeeEntity() == null) {
       return ItemStack.EMPTY;
     }
-    Entity created = result.getBeeEntity().create(level);
+    // Same spawn reason as Productive Bees uses when converting by hand.
+    Entity created = result.getBeeEntity().create(level, EntitySpawnReason.NATURAL);
     if (!(created instanceof Bee newBee)) {
       return ItemStack.EMPTY;
     }

@@ -1,14 +1,13 @@
 package io.github.m4rc0sx.beeconverter.blockentity;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.Tag;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.minecraft.world.level.storage.ValueInput;
+import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 
 /**
  * Receive-only FE buffer for the outside world; the machine itself spends energy via {@link
  * #tryConsume}.
  */
-final class ConverterEnergy extends EnergyStorage {
+final class ConverterEnergy extends SimpleEnergyHandler {
   private final Runnable onChanged;
 
   ConverterEnergy(int capacity, Runnable onChanged) {
@@ -21,25 +20,20 @@ final class ConverterEnergy extends EnergyStorage {
       return false;
     }
     if (amount > 0) {
-      energy -= amount;
-      onChanged.run();
+      set(energy - amount);
     }
     return true;
   }
 
   @Override
-  public void deserializeNBT(HolderLookup.Provider registries, Tag tag) {
-    super.deserializeNBT(registries, tag);
+  public void deserialize(ValueInput input) {
+    super.deserialize(input);
     // The capacity comes from the config and may have shrunk since the energy was saved.
     energy = Math.min(energy, capacity);
   }
 
   @Override
-  public int receiveEnergy(int toReceive, boolean simulate) {
-    int received = super.receiveEnergy(toReceive, simulate);
-    if (received > 0 && !simulate) {
-      onChanged.run();
-    }
-    return received;
+  protected void onEnergyChanged(int previousAmount) {
+    onChanged.run();
   }
 }

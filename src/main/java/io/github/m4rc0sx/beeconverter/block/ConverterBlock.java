@@ -22,13 +22,13 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class ConverterBlock extends BaseEntityBlock {
   public static final MapCodec<ConverterBlock> CODEC = simpleCodec(ConverterBlock::new);
 
-  public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+  public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
   public ConverterBlock(Properties properties) {
     super(properties);
@@ -76,7 +76,7 @@ public class ConverterBlock extends BaseEntityBlock {
   @Override
   public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
       Level level, BlockState state, BlockEntityType<T> type) {
-    return level.isClientSide
+    return level.isClientSide()
         ? null
         : createTickerHelper(
             type, ModBlockEntities.BEE_CONVERTER.get(), ConverterBlockEntity::serverTick);
@@ -85,19 +85,9 @@ public class ConverterBlock extends BaseEntityBlock {
   @Override
   protected InteractionResult useWithoutItem(
       BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-    if (!level.isClientSide && level.getBlockEntity(pos) instanceof MenuProvider provider) {
+    if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider provider) {
       player.openMenu(provider, pos);
     }
-    return InteractionResult.sidedSuccess(level.isClientSide);
-  }
-
-  @Override
-  public void onRemove(
-      BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-    if (!state.is(newState.getBlock())
-        && level.getBlockEntity(pos) instanceof ConverterBlockEntity be) {
-      be.dropContents(level, pos);
-    }
-    super.onRemove(state, level, pos, newState, movedByPiston);
+    return InteractionResult.SUCCESS;
   }
 }
