@@ -1,7 +1,7 @@
 package io.github.m4rc0sx.beeconverter.client;
 
 import io.github.m4rc0sx.beeconverter.BeeConverter;
-import io.github.m4rc0sx.beeconverter.menu.ConverterMenu;
+import io.github.m4rc0sx.beeconverter.menu.MachineMenu;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -15,10 +15,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.transfer.item.ResourceHandlerSlot;
 
-public class ConverterScreen extends AbstractContainerScreen<ConverterMenu> {
-  private static final Identifier TEXTURE =
-      Identifier.fromNamespaceAndPath(BeeConverter.MOD_ID, "textures/gui/bee_converter.png");
-
+/**
+ * Screen shared by the machines: energy bar, progress bar and upgrade column, drawn from a texture
+ * with the layout of {@code textures/gui/bee_converter.png}.
+ */
+public class MachineScreen<M extends MachineMenu> extends AbstractContainerScreen<M> {
   private static final int TEXTURE_SIZE = 256;
 
   // Positions in the GUI and in the texture; they must match the texture layout.
@@ -36,9 +37,22 @@ public class ConverterScreen extends AbstractContainerScreen<ConverterMenu> {
   private static final int ENERGY_WIDTH = 10;
   private static final int ENERGY_HEIGHT = 52;
 
-  public ConverterScreen(ConverterMenu menu, Inventory inventory, Component title) {
+  /**
+   * Texture and progress tooltip of a machine. The tooltip keys take the progress percentage and
+   * the seconds one operation takes.
+   */
+  public record Style(String texture, String progressKey, String timeKey) {}
+
+  private final Identifier texture;
+  private final Style style;
+
+  public MachineScreen(M menu, Inventory inventory, Component title, Style style) {
     // Main panel plus the upgrade column on the right.
     super(menu, inventory, title, 202, 166);
+    this.style = style;
+    this.texture =
+        Identifier.fromNamespaceAndPath(
+            BeeConverter.MOD_ID, "textures/gui/" + style.texture() + ".png");
   }
 
   @Override
@@ -61,17 +75,16 @@ public class ConverterScreen extends AbstractContainerScreen<ConverterMenu> {
       int percent = max > 0 ? 100 * menu.progress() / max : 0;
       String seconds = String.format(Locale.ROOT, "%.2f", max / 20.0);
       return List.of(
-          Component.translatable("gui.beeconverter.progress", percent),
-          Component.translatable("gui.beeconverter.attempt_time", seconds)
-              .withStyle(ChatFormatting.GRAY));
+          Component.translatable(style.progressKey(), percent),
+          Component.translatable(style.timeKey(), seconds).withStyle(ChatFormatting.GRAY));
     }
     if (hoveredSlot instanceof ResourceHandlerSlot slot
-        && slot.getResourceHandler() == menu.converter().getUpgradeHandler()
+        && slot.getResourceHandler() == menu.machine().getUpgradeHandler()
         && !slot.hasItem()) {
       List<Component> lines = new ArrayList<>();
       lines.add(Component.translatable("gui.beeconverter.valid_upgrades"));
       // Same style as ProductiveLib's own upgradeable screens: white header, gold upgrade names.
-      for (Item upgrade : menu.converter().validUpgrades()) {
+      for (Item upgrade : menu.machine().validUpgrades()) {
         lines.add(
             Component.translatable(upgrade.getDescriptionId()).withStyle(ChatFormatting.GOLD));
       }
@@ -114,11 +127,11 @@ public class ConverterScreen extends AbstractContainerScreen<ConverterMenu> {
     }
   }
 
-  private static void blit(
+  private void blit(
       GuiGraphicsExtractor graphics, int x, int y, int u, int v, int width, int height) {
     graphics.blit(
         RenderPipelines.GUI_TEXTURED,
-        TEXTURE,
+        texture,
         x,
         y,
         u,

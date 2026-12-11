@@ -7,10 +7,10 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
  * Receive-only FE buffer for the outside world; the machine itself spends energy via {@link
  * #tryConsume}.
  */
-final class ConverterEnergy extends SimpleEnergyHandler {
+final class MachineEnergy extends SimpleEnergyHandler {
   private final Runnable onChanged;
 
-  ConverterEnergy(int capacity, Runnable onChanged) {
+  MachineEnergy(int capacity, Runnable onChanged) {
     super(capacity, capacity, 0);
     this.onChanged = onChanged;
   }

@@ -2,6 +2,7 @@ package io.github.m4rc0sx.beeconverter.registry;
 
 import io.github.m4rc0sx.beeconverter.BeeConverter;
 import io.github.m4rc0sx.beeconverter.blockentity.ConverterBlockEntity;
+import io.github.m4rc0sx.beeconverter.blockentity.EncagerBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -19,6 +20,12 @@ public final class ModBlockEntities {
               "bee_converter",
               () ->
                   new BlockEntityType<>(ConverterBlockEntity::new, ModBlocks.BEE_CONVERTER.get()));
+
+  public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EncagerBlockEntity>>
+      BEE_ENCAGER =
+          BLOCK_ENTITIES.register(
+              "bee_encager",
+              () -> new BlockEntityType<>(EncagerBlockEntity::new, ModBlocks.BEE_ENCAGER.get()));
 
   private ModBlockEntities() {}
 }

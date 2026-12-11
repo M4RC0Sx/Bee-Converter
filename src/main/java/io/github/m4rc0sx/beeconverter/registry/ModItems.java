@@ -12,5 +12,8 @@ public final class ModItems {
   public static final DeferredItem<BlockItem> BEE_CONVERTER =
       ITEMS.registerSimpleBlockItem("bee_converter", ModBlocks.BEE_CONVERTER);
 
+  public static final DeferredItem<BlockItem> BEE_ENCAGER =
+      ITEMS.registerSimpleBlockItem("bee_encager", ModBlocks.BEE_ENCAGER);
+
   private ModItems() {}
 }

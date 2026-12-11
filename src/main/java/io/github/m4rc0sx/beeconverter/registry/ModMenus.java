@@ -2,6 +2,7 @@ package io.github.m4rc0sx.beeconverter.registry;
 
 import io.github.m4rc0sx.beeconverter.BeeConverter;
 import io.github.m4rc0sx.beeconverter.menu.ConverterMenu;
+import io.github.m4rc0sx.beeconverter.menu.EncagerMenu;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
@@ -14,6 +15,9 @@ public final class ModMenus {
 
   public static final Supplier<MenuType<ConverterMenu>> CONVERTER =
       MENUS.register("bee_converter", () -> IMenuTypeExtension.create(ConverterMenu::new));
+
+  public static final Supplier<MenuType<EncagerMenu>> ENCAGER =
+      MENUS.register("bee_encager", () -> IMenuTypeExtension.create(EncagerMenu::new));
 
   private ModMenus() {}
 }

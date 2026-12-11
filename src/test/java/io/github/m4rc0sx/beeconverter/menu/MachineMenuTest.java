@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class ConverterMenuTest {
+class MachineMenuTest {
   /** Simulates the network round trip: container data is written and read as a signed short. */
   private static int overTheWire(int value) {
     return (short) value;
@@ -17,6 +17,6 @@ class ConverterMenuTest {
     int low = overTheWire(value & 0xFFFF);
     int high = overTheWire(value >>> 16);
 
-    assertEquals(value, ConverterMenu.combine(low, high));
+    assertEquals(value, MachineMenu.combine(low, high));
   }
 }
