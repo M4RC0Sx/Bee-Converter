@@ -4,6 +4,8 @@
 
 In Productive Bees, converting a bee means holding the right item and clicking the bee again and again until the conversion chance finally hits, while the bee wanders off. Bee Converter is a powered machine that does it for you: put in a caged bee and the conversion item, and it keeps trying until the bee transforms.
 
+The mod also adds the **Bee Encager**, which turns bee spawn eggs into caged bees that stack.
+
 ## How it works
 
 1. Place the Bee Converter and feed it Forge Energy (FE) from any generator or cable.
@@ -27,17 +29,35 @@ The machine is slow on purpose: one attempt takes **20 seconds** without upgrade
 
 Each Speed upgrade cuts the attempt time by 40%, and a Speedier counts as two. Energy is charged **per attempt** (2,000 FE by default), so a faster machine draws more FE per tick, but a conversion never gets cheaper or more expensive.
 
+## Bee Encager
+
+Bees you only get from spawn eggs are a pain to keep: every bee caught by hand has its own random genes, so the cages never stack. The Bee Encager cages them for you, always the same way.
+
+1. Place the Bee Encager and feed it FE.
+2. Put **bee spawn eggs** in the top input slot: vanilla's, Productive Bees' own and configurable eggs, or any other mod's bee egg.
+3. Put **empty bee cages** or **sturdy bee cages** in the bottom input slot.
+4. Each bee spends one egg and one cage, and the caged bee goes to the output, in the same kind of cage.
+
+The same egg always gives the same bee, so the filled cages **stack** in the output. Genes that Productive Bees would roll at random get the lowest roll (normal productivity, weak endurance) unless the bee's definition sets them, and bees never get the random names some types are given.
+
+Caging a bee takes **10 seconds** and 1,000 FE by default. It accepts the same Speed and Speedier upgrades: four Speedier upgrades cage a bee in a few ticks.
+
 ## Features
 
-- Progress bar and live tooltips showing the progress and the current time per attempt.
-- Works with hoppers and pipes: inputs go in from any side and converted bees come out, while inputs cannot be pulled back out by automation.
+These apply to both machines.
+
+- Progress bar and live tooltips showing the progress and the current time per operation.
+- Works with hoppers and pipes: inputs go in from any side and the caged bees come out, while inputs cannot be pulled back out by automation.
 - Keeps its energy, progress, items and upgrades across world saves. Breaking it drops the items and upgrades.
 - Listed in the Speed and Speedier upgrade tooltips alongside the other Productive Bees machines.
 - Shows its contents and energy in Jade.
 
 ## Crafting
 
-Iron ingots, a Sturdy Bee Cage, redstone and a hopper. Look it up in JEI or EMI.
+- **Bee Converter**: iron ingots, a Sturdy Bee Cage, redstone and a hopper.
+- **Bee Encager**: iron ingots, a Sturdy Bee Cage, redstone and an egg (any color).
+
+Look them up in JEI or EMI.
 
 ## Configuration
 
@@ -48,7 +68,12 @@ Iron ingots, a Sturdy Bee Cage, redstone and a hopper. Look it up in JEI or EMI.
 | `energyCapacity` | 10000 | Internal FE buffer |
 | `energyPerAttempt` | 2000 | FE spent on each conversion attempt |
 | `ticksPerAttempt` | 400 | Duration of an attempt without upgrades (20 ticks = 1 s) |
-| `upgradeSpeedMultiplier` | 0.6 | Time multiplier applied per speed unit (Speed = 1 unit, Speedier = 2) |
+| `upgradeSpeedMultiplier` | 0.6 | Time multiplier applied per speed unit (Speed = 1 unit, Speedier = 2), for both machines |
+| `encager.energyCapacity` | 10000 | Internal FE buffer of the Bee Encager |
+| `encager.energyPerBee` | 1000 | FE spent on caging one bee |
+| `encager.ticksPerBee` | 200 | Time to cage one bee without upgrades |
+
+The options without a section belong to the Bee Converter.
 
 ## Requirements
 

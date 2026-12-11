@@ -18,7 +18,11 @@ public final class ModCreativeTabs {
               CreativeModeTab.builder()
                   .title(Component.translatable("itemGroup.beeconverter"))
                   .icon(() -> ModItems.BEE_CONVERTER.get().getDefaultInstance())
-                  .displayItems((parameters, output) -> output.accept(ModItems.BEE_CONVERTER.get()))
+                  .displayItems(
+                      (parameters, output) -> {
+                        output.accept(ModItems.BEE_CONVERTER.get());
+                        output.accept(ModItems.BEE_ENCAGER.get());
+                      })
                   .build());
 
   private ModCreativeTabs() {}
