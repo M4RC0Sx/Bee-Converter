@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.1.0](https://github.com/M4RC0Sx/Bee-Converter/compare/v2.0.0...v2.1.0) (2026-12-11)
+
+### Features
+
+* add bee encager (closes [#2](https://github.com/M4RC0Sx/Bee-Converter/issues/2)) ([2b7b0ff](https://github.com/M4RC0Sx/Bee-Converter/commit/2b7b0ffd8eb34d705f22c7149484818fd4425fe5))
+
 ## [2.0.0](https://github.com/M4RC0Sx/Bee-Converter/compare/v1.0.1...v2.0.0) (2026-12-11)
 
 ### ⚠ BREAKING CHANGES
