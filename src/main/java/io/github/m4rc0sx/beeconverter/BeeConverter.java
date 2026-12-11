@@ -2,6 +2,7 @@ package io.github.m4rc0sx.beeconverter;
 
 import io.github.m4rc0sx.beeconverter.compat.UpgradeTooltips;
 import io.github.m4rc0sx.beeconverter.config.BeeConverterConfig;
+import io.github.m4rc0sx.beeconverter.gametest.ConverterGameTests;
 import io.github.m4rc0sx.beeconverter.registry.ModBlockEntities;
 import io.github.m4rc0sx.beeconverter.registry.ModBlocks;
 import io.github.m4rc0sx.beeconverter.registry.ModCreativeTabs;
@@ -14,6 +15,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,15 +35,21 @@ public final class BeeConverter {
     // ProductiveLib posts its upgrade tooltip event on the game bus, not the mod bus.
     NeoForge.EVENT_BUS.addListener(UpgradeTooltips::addValidBlock);
     container.registerConfig(ModConfig.Type.COMMON, BeeConverterConfig.SPEC);
+
+    // The gametest package is not in the released jar; this branch never runs in production, so
+    // the JVM never tries to load it there.
+    if (GameTestHooks.isGametestEnabled()) {
+      ConverterGameTests.register(modEventBus);
+    }
   }
 
   private static void registerCapabilities(RegisterCapabilitiesEvent event) {
     event.registerBlockEntity(
-        Capabilities.ItemHandler.BLOCK,
+        Capabilities.Item.BLOCK,
         ModBlockEntities.BEE_CONVERTER.get(),
         (converter, side) -> converter.getExternalInventory());
     event.registerBlockEntity(
-        Capabilities.EnergyStorage.BLOCK,
+        Capabilities.Energy.BLOCK,
         ModBlockEntities.BEE_CONVERTER.get(),
         (converter, side) -> converter.getEnergy());
   }

@@ -1,14 +1,13 @@
-modLoader = "javafml"
-loaderVersion = "${loader_version_range}"
 license = "${mod_license}"
 
 [[mods]]
 modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
-logoFile = "logo.png"
+# Square icon for the mod list.
+iconFile = "logo.png"
 # Pixel art: keep it crisp when the mod list scales it.
-logoBlur = false
+iconBlur = false
 authors = "${mod_authors}"
 description = '''${mod_description}'''
 

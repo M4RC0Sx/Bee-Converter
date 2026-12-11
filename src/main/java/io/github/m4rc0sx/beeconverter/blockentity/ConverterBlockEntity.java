@@ -13,8 +13,6 @@ import io.github.m4rc0sx.beeconverter.registry.ModBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
@@ -25,13 +23,16 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 public class ConverterBlockEntity extends BlockEntity
     implements MenuProvider, IUpgradeableBlockEntity {
@@ -46,12 +47,13 @@ public class ConverterBlockEntity extends BlockEntity
       new InventoryHandlerHelper.UpgradeHandler(
           UPGRADE_SLOTS, this, List.of(LibItems.UPGRADE_TIME.get(), LibItems.UPGRADE_TIME_2.get()));
   private final ConversionProcess process = new ConversionProcess();
-  private final IItemHandler externalInventory = new ExternalItemHandler(inventory);
+  private final ResourceHandler<ItemResource> externalInventory =
+      new ExternalItemHandler(inventory);
 
   // Recipe lookup walks every bee_conversion recipe, so it is cached until the inputs change or
-  // recipes reload.
+  // recipes reload. A reload keeps the RecipeManager but replaces its RecipeMap.
   private boolean recipesDirty = true;
-  @Nullable private RecipeManager cachedRecipeManager;
+  @Nullable private RecipeMap cachedRecipeMap;
   private List<BeeConversionRecipe> cachedRecipes = List.of();
 
   public final ContainerData dataAccess =
@@ -59,10 +61,10 @@ public class ConverterBlockEntity extends BlockEntity
         @Override
         public int get(int index) {
           return switch (index) {
-            case ConverterMenu.DATA_ENERGY_LOW -> energy.getEnergyStored() & 0xFFFF;
-            case ConverterMenu.DATA_ENERGY_HIGH -> energy.getEnergyStored() >>> 16;
-            case ConverterMenu.DATA_CAPACITY_LOW -> energy.getMaxEnergyStored() & 0xFFFF;
-            case ConverterMenu.DATA_CAPACITY_HIGH -> energy.getMaxEnergyStored() >>> 16;
+            case ConverterMenu.DATA_ENERGY_LOW -> energy.getAmountAsInt() & 0xFFFF;
+            case ConverterMenu.DATA_ENERGY_HIGH -> energy.getAmountAsInt() >>> 16;
+            case ConverterMenu.DATA_CAPACITY_LOW -> energy.getCapacityAsInt() & 0xFFFF;
+            case ConverterMenu.DATA_CAPACITY_HIGH -> energy.getCapacityAsInt() >>> 16;
             case ConverterMenu.DATA_PROGRESS -> process.progress();
             case ConverterMenu.DATA_MAX_PROGRESS -> attemptDuration();
             default -> 0;
@@ -91,16 +93,16 @@ public class ConverterBlockEntity extends BlockEntity
   /**
    * Handler for hoppers and pipes: no insertion into the output, extraction only from the output.
    */
-  public IItemHandler getExternalInventory() {
+  public ResourceHandler<ItemResource> getExternalInventory() {
     return externalInventory;
   }
 
-  public IEnergyStorage getEnergy() {
+  public EnergyHandler getEnergy() {
     return energy;
   }
 
   @Override
-  public IItemHandlerModifiable getUpgradeHandler() {
+  public InventoryHandlerHelper.UpgradeHandler getUpgradeHandler() {
     return upgrades;
   }
 
@@ -131,8 +133,8 @@ public class ConverterBlockEntity extends BlockEntity
   }
 
   private void tick(ServerLevel level) {
-    ItemStack cage = inventory.getStackInSlot(ConverterItemHandler.SLOT_CAGE);
-    ItemStack item = inventory.getStackInSlot(ConverterItemHandler.SLOT_ITEM);
+    ItemStack cage = inventory.getStack(ConverterItemHandler.SLOT_CAGE);
+    ItemStack item = inventory.getStack(ConverterItemHandler.SLOT_ITEM);
 
     if (cage.isEmpty() || item.isEmpty()) {
       resetProgress();
@@ -146,7 +148,7 @@ public class ConverterBlockEntity extends BlockEntity
     }
 
     // A full output only pauses the machine; progress is kept.
-    if (!inventory.getStackInSlot(ConverterItemHandler.SLOT_OUTPUT).isEmpty()) {
+    if (!inventory.getResource(ConverterItemHandler.SLOT_OUTPUT).isEmpty()) {
       return;
     }
 
@@ -165,10 +167,12 @@ public class ConverterBlockEntity extends BlockEntity
 
   private void runAttempt(ServerLevel level, ItemStack cage, List<BeeConversionRecipe> recipes) {
     var attempt =
-        ConversionProcess.attempt(recipes.stream().map(r -> r.chance).toList(), level.random);
+        ConversionProcess.attempt(recipes.stream().map(r -> r.chance).toList(), level.getRandom());
 
     // The item is spent even when the roll fails, as when converting by hand.
-    inventory.extractItem(ConverterItemHandler.SLOT_ITEM, 1, false);
+    ItemStack item = inventory.getStack(ConverterItemHandler.SLOT_ITEM);
+    item.shrink(1);
+    inventory.setStack(ConverterItemHandler.SLOT_ITEM, item);
 
     if (attempt.converted()) {
       ItemStack converted = PbBridge.convert(level, cage, recipes.get(attempt.recipeIndex()));
@@ -176,18 +180,18 @@ public class ConverterBlockEntity extends BlockEntity
         BeeConverter.LOGGER.warn(
             "Bee conversion at {} produced no bee; the recipe result may be broken", worldPosition);
       } else {
-        inventory.setStackInSlot(ConverterItemHandler.SLOT_CAGE, ItemStack.EMPTY);
-        inventory.setStackInSlot(ConverterItemHandler.SLOT_OUTPUT, converted);
+        inventory.setStack(ConverterItemHandler.SLOT_CAGE, ItemStack.EMPTY);
+        inventory.setStack(ConverterItemHandler.SLOT_OUTPUT, converted);
       }
     }
   }
 
   private List<BeeConversionRecipe> matchingRecipes(
       ServerLevel level, ItemStack cage, ItemStack item) {
-    RecipeManager recipeManager = level.getRecipeManager();
-    if (recipesDirty || recipeManager != cachedRecipeManager) {
-      cachedRecipes = PbBridge.findRecipes(level, cage, item);
-      cachedRecipeManager = recipeManager;
+    RecipeMap recipeMap = level.recipeAccess().recipeMap();
+    if (recipesDirty || recipeMap != cachedRecipeMap) {
+      cachedRecipes = PbBridge.findRecipes(recipeMap, level, cage, item);
+      cachedRecipeMap = recipeMap;
       recipesDirty = false;
     }
     return cachedRecipes;
@@ -206,33 +210,39 @@ public class ConverterBlockEntity extends BlockEntity
   }
 
   /** Drops the contents and installed upgrades when the block is broken. */
-  public void dropContents(Level level, BlockPos pos) {
-    for (IItemHandler handler : List.<IItemHandler>of(inventory, upgrades)) {
-      for (int slot = 0; slot < handler.getSlots(); slot++) {
+  @Override
+  public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+    if (level == null) {
+      return;
+    }
+    for (ResourceHandler<ItemResource> handler : List.of(inventory, upgrades)) {
+      for (int slot = 0; slot < handler.size(); slot++) {
         Containers.dropItemStack(
-            level, pos.getX(), pos.getY(), pos.getZ(), handler.getStackInSlot(slot));
+            level,
+            pos.getX(),
+            pos.getY(),
+            pos.getZ(),
+            handler.getResource(slot).toStack(handler.getAmountAsInt(slot)));
       }
     }
   }
 
   @Override
-  protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-    super.saveAdditional(tag, registries);
-    tag.put("inventory", inventory.serializeNBT(registries));
-    tag.put("upgrades", upgrades.serializeNBT(registries));
-    tag.put("energy", energy.serializeNBT(registries));
-    tag.putInt("progress", process.progress());
+  protected void saveAdditional(ValueOutput output) {
+    super.saveAdditional(output);
+    inventory.serialize(output.child("inventory"));
+    upgrades.serialize(output.child("upgrades"));
+    energy.serialize(output.child("energy"));
+    output.putInt("progress", process.progress());
   }
 
   @Override
-  protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-    super.loadAdditional(tag, registries);
-    inventory.deserializeNBT(registries, tag.getCompound("inventory"));
-    upgrades.deserializeNBT(registries, tag.getCompound("upgrades"));
-    if (tag.contains("energy")) {
-      energy.deserializeNBT(registries, tag.get("energy"));
-    }
-    process.setProgress(tag.getInt("progress"));
+  protected void loadAdditional(ValueInput input) {
+    super.loadAdditional(input);
+    inventory.deserialize(input.childOrEmpty("inventory"));
+    upgrades.deserialize(input.childOrEmpty("upgrades"));
+    energy.deserialize(input.childOrEmpty("energy"));
+    process.setProgress(input.getIntOr("progress", 0));
     recipesDirty = true;
   }
 
@@ -248,39 +258,47 @@ public class ConverterBlockEntity extends BlockEntity
     return new ConverterMenu(containerId, playerInventory, this);
   }
 
-  private record ExternalItemHandler(ConverterItemHandler delegate) implements IItemHandler {
+  private record ExternalItemHandler(ConverterItemHandler delegate)
+      implements ResourceHandler<ItemResource> {
     @Override
-    public int getSlots() {
-      return delegate.getSlots();
+    public int size() {
+      return delegate.size();
     }
 
     @Override
-    public ItemStack getStackInSlot(int slot) {
-      return delegate.getStackInSlot(slot);
+    public ItemResource getResource(int index) {
+      return delegate.getResource(index);
     }
 
     @Override
-    public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-      return slot == ConverterItemHandler.SLOT_OUTPUT
-          ? stack
-          : delegate.insertItem(slot, stack, simulate);
+    public long getAmountAsLong(int index) {
+      return delegate.getAmountAsLong(index);
     }
 
     @Override
-    public ItemStack extractItem(int slot, int amount, boolean simulate) {
-      return slot == ConverterItemHandler.SLOT_OUTPUT
-          ? delegate.extractItem(slot, amount, simulate)
-          : ItemStack.EMPTY;
+    public long getCapacityAsLong(int index, ItemResource resource) {
+      return delegate.getCapacityAsLong(index, resource);
     }
 
     @Override
-    public int getSlotLimit(int slot) {
-      return delegate.getSlotLimit(slot);
+    public boolean isValid(int index, ItemResource resource) {
+      return index != ConverterItemHandler.SLOT_OUTPUT && delegate.isValid(index, resource);
     }
 
     @Override
-    public boolean isItemValid(int slot, ItemStack stack) {
-      return slot != ConverterItemHandler.SLOT_OUTPUT && delegate.isItemValid(slot, stack);
+    public int insert(
+        int index, ItemResource resource, int amount, TransactionContext transaction) {
+      return index == ConverterItemHandler.SLOT_OUTPUT
+          ? 0
+          : delegate.insert(index, resource, amount, transaction);
+    }
+
+    @Override
+    public int extract(
+        int index, ItemResource resource, int amount, TransactionContext transaction) {
+      return index == ConverterItemHandler.SLOT_OUTPUT
+          ? delegate.extract(index, resource, amount, transaction)
+          : 0;
     }
   }
 }

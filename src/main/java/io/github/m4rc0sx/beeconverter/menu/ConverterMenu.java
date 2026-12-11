@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.neoforged.neoforge.transfer.item.ResourceHandlerSlot;
 
 public class ConverterMenu extends AbstractContainerMenu {
   // Container data is sent as 16-bit values, so energy values are split into two halves.
@@ -69,19 +69,21 @@ public class ConverterMenu extends AbstractContainerMenu {
     this.access = ContainerLevelAccess.create(converter.getLevel(), converter.getBlockPos());
     this.data = data;
 
+    // The output slot rejects placing items because the handler never accepts them there.
     ConverterItemHandler inventory = converter.getInventory();
-    addSlot(new SlotItemHandler(inventory, ConverterItemHandler.SLOT_CAGE, CAGE_X, CAGE_Y));
-    addSlot(new SlotItemHandler(inventory, ConverterItemHandler.SLOT_ITEM, ITEM_X, ITEM_Y));
     addSlot(
-        new SlotItemHandler(inventory, ConverterItemHandler.SLOT_OUTPUT, OUTPUT_X, OUTPUT_Y) {
-          @Override
-          public boolean mayPlace(ItemStack stack) {
-            return false;
-          }
-        });
+        new ResourceHandlerSlot(
+            inventory, inventory::set, ConverterItemHandler.SLOT_CAGE, CAGE_X, CAGE_Y));
+    addSlot(
+        new ResourceHandlerSlot(
+            inventory, inventory::set, ConverterItemHandler.SLOT_ITEM, ITEM_X, ITEM_Y));
+    addSlot(
+        new ResourceHandlerSlot(
+            inventory, inventory::set, ConverterItemHandler.SLOT_OUTPUT, OUTPUT_X, OUTPUT_Y));
 
+    var upgrades = converter.getUpgradeHandler();
     for (int i = 0; i < ConverterBlockEntity.UPGRADE_SLOTS; i++) {
-      addSlot(new SlotItemHandler(converter.getUpgradeHandler(), i, UPGRADE_X, UPGRADE_Y + i * 18));
+      addSlot(new ResourceHandlerSlot(upgrades, upgrades::set, i, UPGRADE_X, UPGRADE_Y + i * 18));
     }
 
     for (int row = 0; row < 3; row++) {

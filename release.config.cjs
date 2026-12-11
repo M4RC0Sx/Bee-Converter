@@ -77,7 +77,7 @@ module.exports = {
         assets: [
           {
             path: "build/libs/*.jar",
-            label: "Bee Converter ${nextRelease.version} (NeoForge 1.21.1)",
+            label: "Bee Converter ${nextRelease.version} (NeoForge 26.1.2)",
           },
         ],
       },

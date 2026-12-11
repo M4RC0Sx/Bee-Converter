@@ -52,14 +52,14 @@ Iron ingots, a Sturdy Bee Cage, redstone and a hopper. Look it up in JEI or EMI.
 
 ## Requirements
 
-- Minecraft **1.21.1** with **NeoForge**
-- **Productive Bees** (it bundles ProductiveLib)
+- Minecraft **26.1.2** with **NeoForge**
+- **Productive Bees** 26.1.2-15.6.0 or newer (it bundles ProductiveLib)
 
 Install it on both the server and the clients.
 
 ## Building from source
 
-The project uses Java 21 (`sdk env install` picks it up from `.sdkmanrc`) and the Gradle wrapper.
+The project uses Java 25 (`sdk env install` picks it up from `.sdkmanrc`) and the Gradle wrapper.
 
 | Command | What it does |
 |---|---|
@@ -68,7 +68,7 @@ The project uses Java 21 (`sdk env install` picks it up from `.sdkmanrc`) and th
 | `./gradlew runClient` | Starts a development client with Productive Bees loaded |
 | `./gradlew spotlessApply` | Formats the code (google-java-format) |
 
-Productive Bees has no public API, so all access to its internals goes through `compat/PbBridge`. ProductiveLib is not published on a maven repository: the build extracts it from the Productive Bees jar for compiling only.
+Productive Bees has no public API, so all access to its internals goes through `compat/PbBridge`. Productive Bees for 26.1 is only published on CurseForge, so the build downloads it through [CurseMaven](https://www.cursemaven.com); `productivebees_file_id` in `gradle.properties` is its CurseForge file id. ProductiveLib is not published on a maven repository: the build extracts it from the Productive Bees jar for compiling only.
 
 ## Releases
 

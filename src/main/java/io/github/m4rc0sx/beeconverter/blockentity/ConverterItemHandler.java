@@ -3,10 +3,14 @@ package io.github.m4rc0sx.beeconverter.blockentity;
 import cy.jdkdigital.productivelib.common.item.AbstractUpgradeItem;
 import io.github.m4rc0sx.beeconverter.compat.PbBridge;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
 
-/** Three slots: filled input cage, conversion item, converted output cage. */
-public class ConverterItemHandler extends ItemStackHandler {
+/**
+ * Three slots: filled input cage, conversion item, converted output cage. Nothing can be inserted
+ * into the output; the machine fills it with {@link #set}.
+ */
+public class ConverterItemHandler extends ItemStacksResourceHandler {
   public static final int SLOT_CAGE = 0;
   public static final int SLOT_ITEM = 1;
   public static final int SLOT_OUTPUT = 2;
@@ -18,9 +22,20 @@ public class ConverterItemHandler extends ItemStackHandler {
     this.onChanged = onChanged;
   }
 
+  /** A copy of the stack in {@code slot}. */
+  public ItemStack getStack(int slot) {
+    return getResource(slot).toStack(getAmountAsInt(slot));
+  }
+
+  /** Replaces the contents of {@code slot}, bypassing the slot rules. */
+  public void setStack(int slot, ItemStack stack) {
+    set(slot, ItemResource.of(stack), stack.getCount());
+  }
+
   @Override
-  public boolean isItemValid(int slot, ItemStack stack) {
-    return switch (slot) {
+  public boolean isValid(int index, ItemResource resource) {
+    ItemStack stack = resource.toStack();
+    return switch (index) {
       case SLOT_CAGE -> PbBridge.isFilledCage(stack);
       // Cages and upgrades never act as a conversion item; rejecting them stops shift-clicks
       // landing here.
@@ -31,12 +46,12 @@ public class ConverterItemHandler extends ItemStackHandler {
   }
 
   @Override
-  public int getSlotLimit(int slot) {
-    return slot == SLOT_ITEM ? super.getSlotLimit(slot) : 1;
+  protected int getCapacity(int index, ItemResource resource) {
+    return index == SLOT_ITEM ? super.getCapacity(index, resource) : 1;
   }
 
   @Override
-  protected void onContentsChanged(int slot) {
+  protected void onContentsChanged(int index, ItemStack previousContents) {
     onChanged.run();
   }
 }
