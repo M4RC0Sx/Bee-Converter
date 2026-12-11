@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.0.0](https://github.com/M4RC0Sx/Bee-Converter/compare/v1.0.1...v2.0.0) (2026-12-11)
+
+### ⚠ BREAKING CHANGES
+
+* port to Minecraft 26.1.2
+
+### Features
+
+* port to Minecraft 26.1.2 ([e5e4ef5](https://github.com/M4RC0Sx/Bee-Converter/commit/e5e4ef5ac150e66d0fe02d7c1697de759da8951e))
+
 ## [1.0.1](https://github.com/M4RC0Sx/Bee-Converter/compare/v1.0.0...v1.0.1) (2026-11-01)
 
 ### Bug Fixes
